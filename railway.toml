@@ -7,7 +7,15 @@ startCommand = "n8n start"
 restartPolicyType = "ON_FAILURE"
 restartPolicyMaxRetries = 10
 
-[deploy.env]
-N8N_PORT = "5678"
-N8N_HOST = "0.0.0.0"
-N8N_LISTEN_ADDRESS = "0.0.0.0"
+# The old [deploy.env] block was removed: Railway's config-as-code schema has no
+# "env" key under [deploy], so those three variables were never applied.
+# Runtime config lives in the Dockerfile ENV (N8N_PORT, N8N_LISTEN_ADDRESS) and
+# in the service variables (N8N_HOST, WEBHOOK_URL, DB_*).
+#
+# Healthcheck: the default TCP check is kept on purpose (see commit 624932d).
+# To gate deploys on readiness instead, uncomment both keys below. Use
+# /healthz/readiness, NOT /healthz: /healthz is liveness only and explicitly
+# does not check DB connectivity, so it would report healthy while migrations
+# are still running. Give it room: 3.x migrates the database on boot.
+# healthcheckPath = "/healthz/readiness"
+# healthcheckTimeout = 300

@@ -1,0 +1,38 @@
+# Local development only. Production deploys from Dockerfile + railway.toml.
+services:
+  n8n:
+    image: n8nio/n8n:${N8N_VERSION:-3.4.3}
+    container_name: n8n-local
+    restart: unless-stopped
+    ports:
+      - "${N8N_PORT:-5678}:5678"
+    environment:
+      - N8N_HOST=${N8N_HOST:-localhost}
+      - N8N_PORT=5678
+      - N8N_PROTOCOL=http
+      - WEBHOOK_URL=${WEBHOOK_URL:-http://localhost:${N8N_PORT:-5678}/}
+      # Only safe over plain http://localhost. Set to true behind real TLS.
+      - N8N_SECURE_COOKIE=false
+      - GENERIC_TIMEZONE=${GENERIC_TIMEZONE:-America/Tegucigalpa}
+      - TZ=${GENERIC_TIMEZONE:-America/Tegucigalpa}
+      - N8N_ENFORCE_SETTINGS_FILE_PERMISSIONS=true
+      - N8N_RUNNERS_ENABLED=true
+      - N8N_RUNNERS_TASK_TIMEOUT=${N8N_RUNNERS_TASK_TIMEOUT:-300}
+      - N8N_DIAGNOSTICS_ENABLED=false
+      - N8N_PERSONALIZATION_ENABLED=false
+    volumes:
+      - n8n_data:/home/node/.n8n
+      - ./files:/files
+    healthcheck:
+      # Probe with node's built-in fetch: node is guaranteed present (it runs n8n)
+      # and this avoids depending on busybox applets that may be trimmed later.
+      test:
+        - CMD-SHELL
+        - node -e "fetch('http://127.0.0.1:5678/healthz').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 60s
+
+volumes:
+  n8n_data:
